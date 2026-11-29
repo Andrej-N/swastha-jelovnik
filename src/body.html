@@ -1,0 +1,57 @@
+<header class="top" id="top"><b>SWASTHA</b><nav><a href="#nedelja">Ove nedelje</a><a href="#porucivanje">Poručivanje</a><a href="#dogadjaji" class="keep">Za događaje</a></nav></header>
+
+<main>
+<div class="hero">
+  <h1 class="vh">Jelovnik</h1>
+  <canvas class="ink" data-word="jelovnik" data-cap="150" aria-hidden="true"></canvas>
+  <div class="wrap"><p>Skuvano tog jutra. Izaberite dan, filtrirajte posno, vegetarijansko, ribu ili meso i pošaljite porudžbinu za svoj tim.</p><p class="date"></p></div>
+</div>
+
+<section class="table" id="sto" aria-label="Jela iz naše kuhinje">
+  <div class="pin">
+    <canvas class="stagecv" id="stageCv" role="img" aria-label="Sto sa jelima u Swastha ambalaži, gledano odozgo"></canvas>
+    <div class="shade"></div>
+    <div class="cap"><div class="in"><canvas class="ink" id="capInk" aria-hidden="true"></canvas><div aria-live="polite"><h3 id="capName"></h3><p id="capDesc"></p></div><div class="row"><span class="tag" id="capTag"></span><span class="tag soft">iz naše kuhinje</span></div></div></div>
+    <div class="dots" id="dots"></div>
+  </div>
+</section>
+
+<section class="paper" id="nedelja"><h2 class="vh">Ove nedelje</h2><canvas class="ink" data-word="ove nedelje" aria-hidden="true"></canvas>
+  <div class="wrap"><p class="lead">Svakog radnog dana dve supe, glavna jela, prilozi i salate. Post traje do 6. januara, pa svaki dan ima i posna jela.</p>
+    <div class="days" role="tablist" aria-label="Dani" id="days"></div>
+    <div class="chips" id="chips" role="group" aria-label="Filter jela"></div>
+    <div class="menu" id="menu" role="tabpanel" aria-live="polite"></div>
+  </div></section>
+
+<section class="paper" id="porucivanje"><h2 class="vh">Poručivanje</h2><canvas class="ink" data-word="poručivanje" aria-hidden="true"></canvas>
+  <div class="wrap"><ol class="how">
+    <li><b>Sreda</b><span>Objavljujemo jelovnik za sledeću nedelju.</span></li>
+    <li><b>Do petka</b><span>Javite izbor jela i količine po danima.</span></li>
+    <li><b>Posebni zahtevi</b><span>Bez luka, bez glutena, bez mleka: napišite u napomeni, a mi označimo svaku takvu porciju.</span></li>
+  </ol></div></section>
+
+<section class="paper" id="dogadjaji"><h2 class="vh">Za događaje</h2><canvas class="ink" data-word="za događaje" aria-hidden="true"></canvas>
+  <div class="wrap"><p class="slogan">Swastha Events · Umetnost dobrog ukusa.</p><p class="lead">Novogodišnja proslava u firmi, koktel posle konferencije ili snimanje. Meni slažemo prema broju gostiju i prostoru, u mrsnoj i posnoj verziji. Cena na upit.</p>
+    <h3 class="evh">Slano</h3>
+    <div class="ev">
+      <figure class="tall"><div class="ph"><video src="img/bife-red.mp4" poster="img/bife-red.jpg" muted loop playsinline preload="none" aria-label="Red grejanih posuda na švedskom stolu"></video></div><figcaption>Topli bife na lokaciji</figcaption></figure>
+      <figure class="tall"><div class="ph"><img src="img/pasta.jpg" alt="Pasta arrabbiata u grejanim posudama" loading="lazy"></div><figcaption>Pasta i topla jela</figcaption></figure>
+      <figure class="tall"><div class="ph"><video src="img/set.mp4" poster="img/set.jpg" muted loop playsinline preload="none" aria-label="Swastha ketering na filmskom setu: lazanja, pečeno meso, povrće, supa i sokovi"></video></div><figcaption>Ručak na snimanju</figcaption></figure>
+    </div>
+    <h3 class="evh">Slatko</h3>
+    <div class="ev">
+      <figure class="tall"><div class="ph"><video src="img/voce-v.mp4" poster="img/voce-v.jpg" muted loop playsinline preload="none" aria-label="Sveže voće iseckano u velikoj posudi"></video></div><figcaption>Sveže voće</figcaption></figure>
+      <figure class="tall"><div class="ph"><img src="img/krem.jpg" alt="Puding sa čokoladnim kapljicama" loading="lazy" style="object-position:50% 72%"></div><figcaption>Puding i krem deserti</figcaption></figure>
+      <figure class="tall"><div class="ph"><video src="img/pops-v.mp4" poster="img/pops-v.jpg" muted loop playsinline preload="none" aria-label="Cake pops u bojama događaja"></video></div><figcaption>Cake pops u vašim bojama</figcaption></figure>
+    </div>
+    <button class="add" id="evAdd" aria-pressed="false"><span class="plus"></span><span class="t">Tražim meni za događaj</span></button>
+  </div></section>
+</main>
+
+<footer><div class="wrap"><b>SWASTHA</b><span>+381 63 662 827</span><span>swasthabgd@gmail.com</span><small>Sastav jela potvrđuje kuhinja. Za alergije i posebne zahteve pišite u napomeni uz porudžbinu.</small></div></footer>
+
+<div class="bar" id="bar"><button id="openSheet"><span>Vaš izbor</span><span id="count"></span></button></div>
+<dialog id="sheet" aria-labelledby="sheetT"><button class="x" id="closeSheet" aria-label="Zatvori">×</button><div class="sheet"><h2 class="vh" id="sheetT">Vaš izbor</h2><canvas class="ink" id="sheetInk" aria-hidden="true"></canvas><ul id="picked"></ul>
+  <div class="step"><span>Broj osoba</span><div><button id="minus" aria-label="Manje osoba">−</button><output id="ppl">10</output><button id="plusB" aria-label="Više osoba">+</button></div></div>
+  <label class="note"><span>Napomena</span><textarea id="note" rows="2" placeholder="Na primer: u utorak 3 porcije bez luka"></textarea></label>
+  <a class="go" id="wa" target="_blank" rel="noopener">Pošalji porudžbinu na WhatsApp</a><button class="ghost" id="copy">Kopiraj poruku</button></div></dialog>

@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Swastha jelovnik</title>
+<meta name="theme-color" content="#fdfcf8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400&family=Outfit:wght@300;400&display=swap">
+<style>
+/* Raspored: papir -> sto koji se skroluje jelo po jelo -> nedelja -> sva jela -> dogadjaji. Jedan svet (svetli), kao sajt. */
+:root{
+  --bg:#fdfcf8; --ink:#1a1612; --soft:#5a5550; --line:#2d4a22; --line-light:rgba(45,74,34,.14); --gold:#8a6a40; --cream:#fdfcf8;
+  --head:'Montserrat',system-ui,sans-serif; --body:'Outfit',system-ui,sans-serif;
+  --gl:max(24px,env(safe-area-inset-left,0px)); --gr:max(24px,env(safe-area-inset-right,0px));
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:40px}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h3{font:300 1.35rem/1.25 var(--head)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+canvas.ink{display:block;width:100%}
+.wrap{max-width:1120px;margin-inline:auto;padding-left:var(--gl);padding-right:var(--gr)}
+
+.top{position:fixed;inset:0 0 auto;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 18px) var(--gr) 18px var(--gl);display:flex;justify-content:space-between;align-items:center;transition:background .5s,color .5s}
+.top b{font:300 1.12rem var(--head);letter-spacing:.25em}
+.top nav{display:flex;gap:26px}
+.top nav a{font-size:.98rem;text-decoration:none;white-space:nowrap}
+.top.on-photo{color:var(--cream)}
+.top.solid{background:rgba(253,252,248,.93);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+@media (max-width:640px){.top nav a:not(.keep){display:none}}
+
+.hero{padding-block:clamp(84px,11vh,130px) 8vh;overflow:hidden}
+.hero canvas{height:clamp(220px,40vw,470px)}
+.hero p{max-width:34ch;font-size:1.12rem;color:var(--soft)}
+.hero .date{font:300 1rem var(--head);color:var(--line);margin-top:16px}
+
+.table{position:relative}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#82887f}
+.stagecv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(20,18,14,.5) 0,rgba(20,18,14,0) 20%,rgba(20,18,14,0) 44%,rgba(20,18,14,.82) 78%,rgba(20,18,14,.9) 100%)}
+.cap{position:absolute;left:0;right:0;bottom:0;color:var(--cream);padding:0 var(--gr) calc(env(safe-area-inset-bottom,0px) + 92px) var(--gl)}
+.cap .in{max-width:560px;margin-inline:auto}
+.cap canvas{margin-left:calc(-1*var(--gl));width:calc(100% + var(--gl) + var(--gr));height:196px;margin-bottom:2px;position:relative}
+.cap h3{font-size:1.45rem}
+.cap p{margin-top:6px;color:rgba(253,252,248,.84);min-height:3.2em}
+.cap .row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:14px}
+.cap .tag{color:#e2cda9}
+.dots{position:absolute;right:calc(env(safe-area-inset-right,0px) + 6px);top:38%;translate:0 -50%;display:grid}
+.dots button{width:30px;height:26px;display:grid;place-items:center}
+.dots i{width:5px;height:5px;border-radius:3px;background:rgba(253,252,248,.55);transition:height .4s var(--ease),background .4s}
+.dots [aria-current=true] i{height:18px;background:var(--cream)}
+@media (min-width:900px){
+  .shade{background:linear-gradient(to bottom,rgba(20,18,14,.45) 0,rgba(20,18,14,0) 18%),linear-gradient(to right,rgba(20,18,14,.88) 0,rgba(20,18,14,.72) 26%,rgba(20,18,14,0) 56%)}
+  .cap{right:auto;width:min(46vw,620px);bottom:auto;top:50%;translate:0 -50%;padding:0 0 0 max(5vw,24px)}
+  .cap canvas{height:300px;margin-bottom:-20px;margin-left:calc(-1*max(5vw,24px));width:calc(100% + max(5vw,24px))}
+  .cap h3{font-size:1.9rem}
+  .dots{right:28px;top:50%}
+}
+
+.add{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid currentColor;border-radius:99px;white-space:nowrap;transition:background .35s,color .35s}
+.add[aria-pressed=true]{background:var(--line);border-color:var(--line);color:var(--cream)}
+.cap .add[aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--ink)}
+.plus{width:13px;height:13px;position:relative;flex:none}
+.plus::before,.plus::after{content:"";position:absolute;left:0;top:6px;width:13px;height:1.4px;background:currentColor;transition:rotate .4s var(--ease),width .3s,left .3s,top .3s}
+.plus::after{rotate:90deg}
+[aria-pressed=true] .plus::before{rotate:45deg;width:7px;top:8px}
+[aria-pressed=true] .plus::after{rotate:-50deg;width:12px;left:3px}
+
+section.paper{padding-block:56px 30px;overflow:hidden}
+.paper .ink{height:clamp(200px,22vw,270px);margin-bottom:6px}
+.lead{max-width:46ch;color:var(--soft)}
+.slogan{font:300 1.15rem var(--head);color:var(--line);margin-bottom:10px}
+
+.days{display:grid;grid-template-columns:repeat(6,1fr);margin-top:30px;border-bottom:1px solid var(--line-light)}
+.days button:last-child{border-left:1px solid var(--line-light)}
+.menu{margin-top:8px;min-height:40vh}
+.dayblock+.dayblock{margin-top:44px}
+.dayh{font-size:1.5rem;color:var(--line);padding:6px 0 4px}
+.grp{margin-top:26px}
+.grp h4{margin:0;font:400 .95rem var(--body);color:var(--gold);padding-bottom:4px;border-bottom:1px solid var(--line-light)}
+.dish.noimg{grid-template-columns:minmax(0,1fr) 46px;padding:14px 0}
+.dish p em.t-p,.dish p em.t-rp{color:var(--line)}
+.empty{margin-top:34px;color:var(--soft)}
+@media (min-width:820px){.dayblock{display:grid;grid-template-columns:1fr 1fr;column-gap:64px}.dayh{grid-column:1/-1}}
+.how{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.how li{display:grid;gap:2px;padding:18px 0;border-bottom:1px solid var(--line-light)}
+.how b{font:300 1.3rem var(--head);color:var(--line)}
+.how span{color:var(--soft);max-width:52ch}
+@media (min-width:820px){.how{grid-template-columns:repeat(3,1fr);column-gap:48px}.how li{border-bottom:0;border-top:1px solid var(--line);padding-top:20px}}
+.cap .tag.soft{color:rgba(253,252,248,.6);font-size:.94rem}
+.note{display:grid;gap:6px;margin:0 0 20px}
+.note span{color:var(--soft)}
+.note textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--line-light);border-radius:14px;padding:12px 14px;resize:vertical;min-height:64px}
+.note textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.days button{padding:12px 2px 13px;font:300 1.02rem var(--head);color:var(--soft);position:relative}
+.days button span{display:block;font-size:.88rem;font-variant-numeric:tabular-nums}
+.days [aria-selected=true]{color:var(--line);font-weight:400}
+.days [aria-selected=true]::after{content:"";position:absolute;left:12%;right:12%;bottom:-1px;height:2px;background:var(--line)}
+.day{display:grid;gap:34px;margin-top:46px;align-items:center}
+.day>*{min-width:0}
+.plate{position:relative;width:min(72vw,380px);margin-inline:auto;aspect-ratio:1}
+.plate img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.plate svg{position:absolute;left:-7%;top:-7%;width:114%;height:114%;max-width:none;overflow:visible;rotate:-100deg}
+.plate circle{fill:none;stroke:var(--line);stroke-width:.9;stroke-linecap:round}
+.meal{list-style:none}
+.meal li{padding:14px 0;border-bottom:1px solid var(--line-light);display:grid}
+.meal li span{color:var(--gold)}
+.meal li b{font:300 1.22rem/1.3 var(--head)}
+.day .add{margin-top:24px}
+@media (min-width:820px){.day{grid-template-columns:1fr 1.1fr;gap:70px}}
+
+.chips{display:flex;gap:8px;overflow-x:auto;margin:20px calc(-1*var(--gr)) 6px calc(-1*var(--gl));padding:2px var(--gr) 8px var(--gl);scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:0 18px;border:1px solid var(--line-light);border-radius:99px;color:var(--soft)}
+.chips [aria-pressed=true]{background:var(--line);border-color:var(--line);color:var(--cream)}
+.list{display:grid}
+.dish{display:grid;grid-template-columns:84px minmax(0,1fr) 46px;gap:16px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line-light)}
+.dish img{width:84px;height:84px;border-radius:50%;object-fit:cover}
+.dish h3{font-size:1.14rem}
+.dish p{font-size:1rem;line-height:1.42;color:var(--soft)}
+.dish p em{font-style:normal;color:var(--gold);white-space:nowrap}
+.dish .add{width:46px;padding:0;justify-content:center;color:var(--line);border-color:var(--line-light)}
+.dish .add[aria-pressed=true]{color:var(--cream)}
+@media (min-width:820px){.list{grid-template-columns:1fr 1fr;column-gap:64px}}
+
+.evh{font:300 1.3rem var(--head);color:var(--line);margin:40px 0 0;padding-bottom:10px;border-bottom:1px solid var(--line-light)}
+.ev{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 14px;margin-top:22px}
+.ev figure{margin:0;min-width:0}
+.ev .ph{overflow:hidden;aspect-ratio:3/5;border-radius:999px 999px 14px 14px;background:#e9e5db}
+.ev img,.ev video{width:100%;height:100%;object-fit:cover;display:block}
+.ev figcaption{margin-top:12px;font:300 1.05rem/1.35 var(--head)}
+#evAdd{margin-top:44px}
+.ev figure:first-child{grid-column:1/-1}.ev figure:first-child .ph{aspect-ratio:2/3}
+@media (min-width:820px){.ev{grid-template-columns:repeat(3,1fr);gap:32px}.ev figure:first-child{grid-column:auto}.ev figure:first-child .ph{aspect-ratio:3/5}}
+
+footer{padding-block:80px calc(env(safe-area-inset-bottom,0px) + 120px)}
+footer .wrap{display:grid;gap:8px}
+footer b{font:300 1.3rem var(--head);letter-spacing:.25em}
+footer small{font-size:.94rem;color:var(--soft);max-width:52ch;margin-top:8px}
+
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px var(--gr) calc(env(safe-area-inset-bottom,0px) + 14px) var(--gl);display:flex;justify-content:center;pointer-events:none;translate:0 130%;visibility:hidden;transition:translate .7s var(--ease),visibility .7s}
+.bar.on{translate:0 0;visibility:visible}
+.bar button{pointer-events:auto;width:min(100%,460px);min-height:58px;border-radius:99px;background:var(--ink);color:var(--cream);display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:1.08rem;box-shadow:0 14px 40px rgba(26,22,18,.28)}
+.top.on-photo~.bar button{background:var(--cream);color:var(--ink)}
+dialog{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88vh;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0}
+dialog::backdrop{background:rgba(26,22,18,.55)}
+.sheet{padding-block:8px calc(env(safe-area-inset-bottom,0px) + 24px);padding-left:var(--gl);padding-right:var(--gr)}
+.sheet .ink{height:176px;margin-left:calc(-1*var(--gl));width:calc(100% + var(--gl) + var(--gr))}
+.sheet ul{list-style:none}
+.sheet li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid var(--line-light)}
+.sheet li button{min-height:42px;color:var(--soft)}
+.step{display:flex;justify-content:space-between;align-items:center;margin:20px 0}
+.step div{display:flex;align-items:center;gap:6px}
+.step button{width:48px;height:48px;border:1px solid var(--line-light);border-radius:50%;font-size:1.3rem}
+.step output{min-width:64px;text-align:center;font:300 1.5rem var(--head);font-variant-numeric:tabular-nums}
+.go{display:grid;place-items:center;min-height:56px;border-radius:99px;background:var(--line);color:var(--cream);text-decoration:none;width:100%;font-size:1.08rem}
+.ghost{width:100%;min-height:48px;margin-top:4px;color:var(--soft)}
+.x{position:absolute;right:16px;top:12px;width:44px;height:44px;font-size:1.5rem;z-index:2}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top" id="top"><b>SWASTHA</b><nav><a href="#nedelja">Ove nedelje</a><a href="#porucivanje">Poručivanje</a><a href="#dogadjaji" class="keep">Za događaje</a></nav></header>
+
+<main>
+<div class="hero">
+  <h1 class="vh">Jelovnik</h1>
+  <canvas class="ink" data-word="jelovnik" data-cap="150" aria-hidden="true"></canvas>
+  <div class="wrap"><p>Skuvano tog jutra. Izaberite dan, filtrirajte posno, vegetarijansko, ribu ili meso i pošaljite porudžbinu za svoj tim.</p><p class="date"></p></div>
+</div>
+
+<section class="table" id="sto" aria-label="Jela iz naše kuhinje">
+  <div class="pin">
+    <canvas class="stagecv" id="stageCv" role="img" aria-label="Sto sa jelima u Swastha ambalaži, gledano odozgo"></canvas>
+    <div class="shade"></div>
+    <div class="cap"><div class="in"><canvas class="ink" id="capInk" aria-hidden="true"></canvas><div aria-live="polite"><h3 id="capName"></h3><p id="capDesc"></p></div><div class="row"><span class="tag" id="capTag"></span><span class="tag soft">iz naše kuhinje</span></div></div></div>
+    <div class="dots" id="dots"></div>
+  </div>
+</section>
+
+<section class="paper" id="nedelja"><h2 class="vh">Ove nedelje</h2><canvas class="ink" data-word="ove nedelje" aria-hidden="true"></canvas>
+  <div class="wrap"><p class="lead">Svakog radnog dana dve supe, glavna jela, prilozi i salate. Post traje do 6. januara, pa svaki dan ima i posna jela.</p>
+    <div class="days" role="tablist" aria-label="Dani" id="days"></div>
+    <div class="chips" id="chips" role="group" aria-label="Filter jela"></div>
+    <div class="menu" id="menu" role="tabpanel" aria-live="polite"></div>
+  </div></section>
+
+<section class="paper" id="porucivanje"><h2 class="vh">Poručivanje</h2><canvas class="ink" data-word="poručivanje" aria-hidden="true"></canvas>
+  <div class="wrap"><ol class="how">
+    <li><b>Sreda</b><span>Objavljujemo jelovnik za sledeću nedelju.</span></li>
+    <li><b>Do petka</b><span>Javite izbor jela i količine po danima.</span></li>
+    <li><b>Posebni zahtevi</b><span>Bez luka, bez glutena, bez mleka: napišite u napomeni, a mi označimo svaku takvu porciju.</span></li>
+  </ol></div></section>
+
+<section class="paper" id="dogadjaji"><h2 class="vh">Za događaje</h2><canvas class="ink" data-word="za događaje" aria-hidden="true"></canvas>
+  <div class="wrap"><p class="slogan">Swastha Events · Umetnost dobrog ukusa.</p><p class="lead">Novogodišnja proslava u firmi, koktel posle konferencije ili snimanje. Meni slažemo prema broju gostiju i prostoru, u mrsnoj i posnoj verziji. Cena na upit.</p>
+    <h3 class="evh">Slano</h3>
+    <div class="ev">
+      <figure class="tall"><div class="ph"><video src="img/bife-red.mp4" poster="img/bife-red.jpg" muted loop playsinline preload="none" aria-label="Red grejanih posuda na švedskom stolu"></video></div><figcaption>Topli bife na lokaciji</figcaption></figure>
+      <figure class="tall"><div class="ph"><img src="img/pasta.jpg" alt="Pasta arrabbiata u grejanim posudama" loading="lazy"></div><figcaption>Pasta i topla jela</figcaption></figure>
+      <figure class="tall"><div class="ph"><video src="img/set.mp4" poster="img/set.jpg" muted loop playsinline preload="none" aria-label="Swastha ketering na filmskom setu: lazanja, pečeno meso, povrće, supa i sokovi"></video></div><figcaption>Ručak na snimanju</figcaption></figure>
+    </div>
+    <h3 class="evh">Slatko</h3>
+    <div class="ev">
+      <figure class="tall"><div class="ph"><video src="img/voce-v.mp4" poster="img/voce-v.jpg" muted loop playsinline preload="none" aria-label="Sveže voće iseckano u velikoj posudi"></video></div><figcaption>Sveže voće</figcaption></figure>
+      <figure class="tall"><div class="ph"><img src="img/krem.jpg" alt="Puding sa čokoladnim kapljicama" loading="lazy" style="object-position:50% 72%"></div><figcaption>Puding i krem deserti</figcaption></figure>
+      <figure class="tall"><div class="ph"><video src="img/pops-v.mp4" poster="img/pops-v.jpg" muted loop playsinline preload="none" aria-label="Cake pops u bojama događaja"></video></div><figcaption>Cake pops u vašim bojama</figcaption></figure>
+    </div>
+    <button class="add" id="evAdd" aria-pressed="false"><span class="plus"></span><span class="t">Tražim meni za događaj</span></button>
+  </div></section>
+</main>
+
+<footer><div class="wrap"><b>SWASTHA</b><span>+381 63 662 827</span><span>swasthabgd@gmail.com</span><small>Sastav jela potvrđuje kuhinja. Za alergije i posebne zahteve pišite u napomeni uz porudžbinu.</small></div></footer>
+
+<div class="bar" id="bar"><button id="openSheet"><span>Vaš izbor</span><span id="count"></span></button></div>
+<dialog id="sheet" aria-labelledby="sheetT"><button class="x" id="closeSheet" aria-label="Zatvori">×</button><div class="sheet"><h2 class="vh" id="sheetT">Vaš izbor</h2><canvas class="ink" id="sheetInk" aria-hidden="true"></canvas><ul id="picked"></ul>
+  <div class="step"><span>Broj osoba</span><div><button id="minus" aria-label="Manje osoba">−</button><output id="ppl">10</output><button id="plusB" aria-label="Više osoba">+</button></div></div>
+  <label class="note"><span>Napomena</span><textarea id="note" rows="2" placeholder="Na primer: u utorak 3 porcije bez luka"></textarea></label>
+  <a class="go" id="wa" target="_blank" rel="noopener">Pošalji porudžbinu na WhatsApp</a><button class="ghost" id="copy">Kopiraj poruku</button></div></dialog>
+
+<script>"use strict";var PenLib=(()=>{var z=Object.defineProperty;var L=Object.getOwnPropertyDescriptor;var S=Object.getOwnPropertyNames;var G=Object.prototype.hasOwnProperty;var N=(r,n)=>{for(var e in n)z(r,e,{get:n[e],enumerable:!0})},O=(r,n,e,o)=>{if(n&&typeof n=="object"||typeof n=="function")for(let u of S(n))!G.call(r,u)&&u!==e&&z(r,u,{get:()=>n[u],enumerable:!(o=L(n,u))||o.enumerable});return r};var D=r=>O(z({},"__esModule",{value:!0}),r);var _={};N(_,{Pen:()=>P});var T=[[[34,160],[48,134],[74,164]]],I=[[[46,134],[72,166]]],B=r=>[[[r,150]]],a="c",k={a:{a:124,drop:1,p:[[0,20],[38,76],[74,90,a],[46,100],[16,48],[40,1],[70,44],[81,98,a],[80,34],[98,2],[124,20]]},b:{a:112,hi:!0,p:[[0,20],[38,96],[60,186],[46,228],[30,178],[30,44],[52,1],[80,46],[66,90],[78,74]]},c:{a:98,drop:1,p:[[0,20],[16,62],[44,98],[72,84,a],[50,98],[26,50],[52,1],[98,20]]},d:{a:126,drop:1,p:[[0,20],[38,76],[74,90,a],[46,100],[16,48],[40,1],[72,50],[84,226,a],[81,40],[99,2],[126,20]]},e:{a:92,drop:1,p:[[0,20],[36,40],[62,76],[45,100],[22,50],[50,1],[92,20]]},g:{a:126,drop:1,p:[[0,20],[38,76],[74,90,a],[46,100],[16,48],[40,1],[70,44],[81,98,a],[78,-20],[64,-102],[38,-108],[42,-68],[126,20]]},h:{a:124,p:[[0,20],[38,96],[60,186],[45,228],[28,178],[26,0,a],[33,46],[60,98],[80,74],[82,30],[98,2],[124,20]]},i:{a:82,drop:1,x:B(44),p:[[0,20],[25,54],[39,100,a],[38,34],[56,2],[82,20]]},j:{a:78,drop:1,x:B(44),p:[[0,20],[25,54],[39,100,a],[36,-20],[22,-102],[-4,-108],[0,-68],[78,20]]},k:{a:112,p:[[0,20],[38,96],[60,186],[45,228],[28,178],[26,0,a],[34,50],[64,98],[80,78],[60,54],[36,50,a],[62,34],[80,4],[112,20]]},l:{a:82,p:[[0,20],[40,98],[64,188],[48,228],[31,178],[32,46],[52,1],[82,20]]},m:{a:198,drop:2,p:[[0,20],[12,60],[33,98],[49,78],[50,0,a],[56,50],[82,98],[102,76],[104,0,a],[110,50],[136,98],[156,76],[157,30],[173,2],[198,20]]},n:{a:142,drop:2,p:[[0,20],[12,60],[33,98],[49,78],[50,0,a],[56,50],[82,98],[101,76],[102,30],[118,2],[142,20]]},o:{a:112,hi:!0,drop:1,p:[[0,20],[36,78],[60,96,a],[32,92],[15,44],[42,1],[74,46],[62,92],[66,74]]},p:{a:116,drop:1,p:[[0,20],[24,56],[38,100,a],[34,-106,a],[38,20],[64,98],[92,56],[70,4],[44,12,a],[78,0],[116,20]]},r:{a:118,drop:1,p:[[0,20],[20,62],[36,114,a],[50,93],[76,92],[80,44],[94,2],[118,20]]},s:{a:92,drop:1,p:[[0,20],[26,58],[48,114,a],[58,74],[72,34],[50,0],[22,14,a],[56,1],[92,20]]},t:{a:94,drop:1,x:[[[16,122],[86,130]]],p:[[0,20],[30,78],[52,176,a],[48,40],[68,2],[94,20]]},u:{a:144,drop:1,p:[[0,20],[25,54],[39,100,a],[38,34],[58,1],[88,34],[102,100,a],[101,34],[119,2],[144,20]]},v:{a:122,hi:!0,drop:1,p:[[0,20],[12,62],[32,98],[46,70],[62,0],[92,56],[88,94],[94,78]]},z:{a:96,drop:1,p:[[0,20],[14,80],[38,96],[70,92,a],[10,4,a],[52,8],[96,20]]}};k.\u0111={...k.d,x:[[[66,180],[122,186]]]};k.\u010D={...k.c,x:T};k.\u0107={...k.c,x:I};k.\u0161={...k.s,x:T};k.\u017E={...k.z,x:T};var K={n:[[0,82]],m:[[0,82]],e:[[-16,58],[14,26]],t:[[2,58]],r:[[-2,60]],i:[[-2,58]],d:[[0,72]],a:[[0,72]],o:[[0,72]]},j=.3,C=(r,n)=>{let e=Math.sin(r),o=Math.sin(n),u=Math.cos(r),x=Math.cos(n);return(2+Math.SQRT2*(e-o/16)*(o-e/16)*(u-x))/(3*(1+.5*(Math.sqrt(5)-1)*u+.5*(3-Math.sqrt(5))*x))},H=r=>Math.atan2(Math.sin(r),Math.cos(r)),Q=r=>{let n=r.length-1;if(n<1)return[];if(n===1){let[t,c]=r;return[[t.x,t.y,t.x+(c.x-t.x)/3,t.y+(c.y-t.y)/3,t.x+2*(c.x-t.x)/3,t.y+2*(c.y-t.y)/3,c.x,c.y]]}let e=[],o=[],u=new Array(n+1).fill(0);for(let t=0;t<n;t++)e.push(Math.hypot(r[t+1].x-r[t].x,r[t+1].y-r[t].y)||1e-6),o.push(Math.atan2(r[t+1].y-r[t].y,r[t+1].x-r[t].x));for(let t=1;t<n;t++)u[t]=H(o[t]-o[t-1]);let x=[],m=[],h=[],i=[];x[0]=0,m[0]=1,h[0]=1,i[0]=-u[1];for(let t=1;t<n;t++)x[t]=1/e[t-1],m[t]=2/e[t-1]+2/e[t],h[t]=1/e[t],i[t]=-(2*u[t])/e[t-1]-(t+1<n?u[t+1]/e[t]:0);x[n]=1,m[n]=1,h[n]=0,i[n]=0;for(let t=1;t<=n;t++){let c=x[t]/m[t-1];m[t]-=c*h[t-1],i[t]-=c*i[t-1]}let y=[];y[n]=i[n]/m[n];for(let t=n-1;t>=0;t--)y[t]=(i[t]-h[t]*y[t+1])/m[t];let p=[];for(let t=0;t<n;t++){let c=y[t],w=-u[t+1]-y[t+1],s=Math.min(1.1,Math.max(.12,C(c,w)))*e[t],l=Math.min(1.1,Math.max(.12,C(w,c)))*e[t];p.push([r[t].x,r[t].y,r[t].x+s*Math.cos(o[t]+c),r[t].y+s*Math.sin(o[t]+c),r[t+1].x-l*Math.cos(o[t]-w),r[t+1].y-l*Math.sin(o[t]-w),r[t+1].x,r[t+1].y])}return p},U=2,P=class{constructor(){this.kn=[];this.ex=[];this.mk={}}to(n,e,o=!1){return this.kn.push({x:n,y:e,c:o,k:0}),this}via(n){return n.forEach(([e,o])=>this.to(e,o)),this}mark(n){return this.mk[n]=this.kn.length-1,this}ellipse(n,e,o,u,x,m){let h=Math.max(6,Math.ceil(Math.abs(m)/30));for(let i=0;i<=h;i++){let y=(x+m*i/h)*Math.PI/180;this.to(n+o*Math.cos(y),e+u*Math.sin(y))}return this}word(n,e,o,u){let x=u/100,m=0,h=!1,i=!1,y=(p,t)=>({x:e+(m+p+t*j)*x,y:o-t*x});for(let p of n){if(p===" "){if(h)for(let[s,l]of[[-18,82],[6,84],[40,52]])this.kn.push({...y(s,l),k:1});m+=h?118:78,i=!0;continue}let t=k[p];if(!t)throw new Error("no glyph "+p);let c=t.p;h&&!i?(m+=p==="e"?12:p==="o"?-6:"nm".includes(p)?-14:"kh".includes(p)?-2:-14,c=[...K[p]??[[0,66]],...t.p.slice(t.drop??1)]):this.kn.length&&m>0&&!i&&(c=t.p.slice(1));for(let s of c)this.kn.push({...y(s[0],s[1]),c:s[2]===a,k:1});let w=this.kn.length-1;for(let s of t.x??[])this.ex.push({after:w,pts:s.map(l=>y(l[0],l[1]))});m+=t.a,h=!!t.hi,i=!1}if(h)for(let[p,t]of[[-16,80],[12,92],[44,98]])this.kn.push({...y(p,t),k:.4});return this}static width(n,e){let o=0;for(let u of n)o+=u===" "?78:k[u].a;return o*e/100}build(){let n=this.kn,e=[],o=new Array(n.length).fill(0),u=0,x=n[0].x,m=n[0].y,h=[{x,y:m,k:n[0].k,l:0}],i=0;for(let s=1;s<n.length;s++){if(!n[s].c&&s<n.length-1)continue;let l=n.slice(i,s+1);Q(l).forEach((b,M)=>{let g=Math.max(6,Math.ceil(Math.hypot(b[6]-b[0],b[7]-b[1])/U)+4),E=l[M].k,R=l[M+1].k;for(let q=1;q<=g;q++){let f=q/g,d=1-f,v=d*d*d*b[0]+3*d*d*f*b[2]+3*d*f*f*b[4]+f*f*f*b[6],A=d*d*d*b[1]+3*d*d*f*b[3]+3*d*f*f*b[5]+f*f*f*b[7];u+=Math.hypot(v-x,A-m),x=v,m=A,h.push({x:v,y:A,k:E+(R-E)*f,l:u})}o[i+M+1]=u}),i=s}let y=h.map((s,l)=>{let b=h[Math.max(0,l-1)],M=h[Math.min(h.length-1,l+1)],g=Math.hypot(M.x-b.x,M.y-b.y)||1;return Math.max(0,(M.y-b.y)/g)*s.k}),p=7,t=y.map((s,l)=>{let b=0,M=0;for(let g=-p;g<=p;g++){let E=y[l+g];if(E===void 0)continue;let R=p+1-Math.abs(g);b+=E*R,M+=R}return b/M});h.forEach((s,l)=>e.push({x:s.x,y:s.y,w:t[l],l:s.l}));let c={};for(let s of Object.keys(this.mk))c[s]=o[this.mk[s]];let w=this.ex.map(s=>({at:o[s.after],pts:s.pts}));return{pts:e,len:u,marks:c,extras:w}}};return D(_);})();
+</script>
+<script>(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const { Pen } = PenLib, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mix = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = t => { t = cl(t); return t * t * t * (t * (t * 6 - 15) + 10); };
+
+/* ---------- podaci (ovde se menja jelovnik) ---------- */
+const D = {
+  rizoto:   { w: 'rižoto',   n: 'Rižoto sa tikvicama', d: 'Kremast, sa hrskavo pečenim kockicama tikvice i mladim biljem.', t: 'bez mesa', c: 'glavno', i: 'rizoto' },
+  losos:    { w: 'losos',    n: 'Losos i špargle', d: 'Pečen file, zelene špargle i umak u posebnoj posudi.', t: 'riba', c: 'glavno', i: 'losos' },
+  nar:      { w: 'salata',   n: 'Salata sa narom', d: 'Zelena salata, paprika u tri boje i zrna nara.', t: 'bez mesa', c: 'salata', i: 'nar' },
+  smoothie: { w: 'smoothie', n: 'Zeleni smoothie', d: 'U bočici, hladan, uz ručak ili za pauzu.', t: 'bez mesa', c: 'napitak', i: 'smoothie' },
+  avokado:  { w: 'avokado',  n: 'Salata sa avokadom', d: 'Avokado, čeri paradajz, lešnik i naš preliv u bočici.', t: 'bez mesa', c: 'salata', i: 'avokado' },
+  potaz:    { w: 'potaž',    n: 'Potaž sa semenkama', d: 'Gladak i topao, sa semenkama bundeve i vlascem.', t: 'bez mesa', c: 'potaz', i: 'potaz' },
+  meso:     { w: 'meso',  n: 'Meso, mladi krompir i spanać', d: 'Sa listićima tvrdog sira i pečenim krompirićima.', t: 'meso', c: 'glavno', i: 'meso' },
+  tunj:     { n: 'Tunjevina sa susamom', d: 'Zapečena, na zelenom umaku, sa belim i crnim susamom.', t: 'riba', c: 'glavno', i: 'tunj' },
+  potaz2:   { n: 'Potaž sa mikrobiljem', d: 'Za poneti, sa mladim listićima i crnim biberom.', t: 'bez mesa', c: 'potaz', i: 'potaz2' },
+  sarg:     { n: 'Šargarepa, cvekla i tikvice', d: 'Sitno rezano povrće sa pečurkama.', t: 'bez mesa', c: 'salata', i: 'sargarepa' },
+  ceri:     { n: 'Pečeni čeri paradajz', d: 'Crveni i žuti, polako pečen sa majčinom dušicom.', t: 'bez mesa', c: 'salata', i: 'ceri' },
+};
+/* ---------- jelovnik nedelje (menja se svake nedelje) ----------
+   oznake: p = posno, v = vegetarijansko, m = meso, r = riba, rp = riba i posno */
+const WEEK_DATES = '30. novembar – 4. decembar';
+const GROUPS = [['s', 'Supa i potaž'], ['g', 'Glavno jelo'], ['v', 'Prilog'], ['l', 'Salata']];
+const WEEK = [
+  { d: 'Pon', dt: '30.11.', full: 'Ponedeljak', m: {
+    s: [['Potaž od graška', 'Gladak potaž od zelenog graška.', 'p'], ['Krem supa od pečuraka', 'Kremasta supa od pečuraka, posna.', 'p']],
+    g: [['Zapečeni pileći file sa mocarelom', 'Pileći file zapečen u rerni pod mocarelom.', 'm'], ['Rižoto sa povrćem', 'Kremast rižoto sa sezonskim povrćem.', 'p']],
+    v: [['Zapečene njoke sa parmezanom', 'Njoke iz rerne sa koricom od parmezana.', 'v'], ['Pire od batata', 'Gladak pire od slatkog krompira.', 'p']],
+    l: [['Paradajz sa sirom', 'Paradajz i beli sir.', 'v'], ['Crveni kupus sa jabukom', 'Sitno sečen crveni kupus sa jabukom.', 'p']] } },
+  { d: 'Uto', dt: '1.12.', full: 'Utorak', m: {
+    s: [['Potaž od cvekle sa indijskim orahom', 'Potaž od cvekle, zaokružen indijskim orahom.', 'p'], ['Pileća supa sa flekicama', 'Bistra pileća supa sa flekicama.', 'm']],
+    g: [['Dimljena butkica', 'Dimljena butkica, polako pečena.', 'm'], ['Rolat od mlevenog mesa sa jajima', 'Rolat od mlevenog mesa sa kuvanim jajima u sredini.', 'm'], ['Prepečeni hleb sa kremastim pečurkama i poširanim jajetom', 'Hrskav hleb, kremaste pečurke i poširano jaje.', 'v'], ['Sicilijanska caponata', 'Patlidžan, paprika i paradajz, na sicilijanski način.', 'p']],
+    v: [['Pire krompir', 'Klasičan, gladak pire.', 'v'], ['Kaserol sa brokolijem', 'Brokoli zapečen u kremastom sosu.', 'v'], ['Pirinač', 'Kuvani pirinač.', 'p']],
+    l: [['Coleslaw', 'Kupus i šargarepa u kremastom prelivu.', 'v'], ['Cvekla sa fetom i orasima', 'Cvekla, feta sir i orasi.', 'v'], ['Cvekla sa orasima', 'Cvekla i orasi, posna verzija.', 'p']] } },
+  { d: 'Sre', dt: '2.12.', full: 'Sreda', m: {
+    s: [['Potaž od brokolija sa čedarom', 'Potaž od brokolija sa čedar sirom.', 'v'], ['Potaž od praziluka i krompira', 'Blag potaž od praziluka i krompira.', 'p']],
+    g: [['Juneći gulaš sa testeninom', 'Junetina u gustom sosu, uz testeninu.', 'm'], ['Pileća krilca u rerni', 'Pileća krilca pečena u rerni.', 'm'], ['Riblji gulaš sa testeninom', 'Riblji gulaš uz testeninu, posna verzija.', 'rp']],
+    v: [['Krompir u rerni', 'Pečeni krompir iz rerne.', 'p'], ['Grilovano povrće', 'Sezonsko povrće sa grila.', 'p']],
+    l: [['Kus kus salata', 'Kus kus sa svežim povrćem.', 'p'], ['Pečena paprika', 'Pečena paprika sa prelivom.', 'p']] } },
+  { d: 'Čet', dt: '3.12.', full: 'Četvrtak', m: {
+    s: [['Potaž od šargarepe sa đumbirom', 'Potaž od šargarepe sa svežim đumbirom.', 'p'], ['Minestrone', 'Italijanska supa od povrća.', 'p']],
+    g: [['Grašak sa laks kareom', 'Varivo od graška sa laks kareom.', 'm'], ['Kapreze orzo pasta sa avokadom', 'Orzo pasta sa paradajzom, bosiljkom i avokadom.', 'p']],
+    v: [['Gnječeni pečeni krompir', 'Pečen pa zgnječen krompir, hrskavih ivica.', 'p'], ['Prepečena bundeva sa sočivom, fetom i semenkama', 'Pečena bundeva, sočivo, feta i semenke.', 'v'], ['Prepečena bundeva sa sočivom i semenkama', 'Pečena bundeva, sočivo i semenke, posna verzija.', 'p']],
+    l: [['Kupus salata', 'Sveže sečen kupus.', 'p'], ['Kinoa salata', 'Kinoa sa svežim povrćem.', 'p']] } },
+  { d: 'Pet', dt: '4.12.', full: 'Petak', m: {
+    s: [['Potaž od paradajza', 'Gladak potaž od paradajza.', 'p'], ['Detox supa', 'Lagana supa od povrća.', 'p']],
+    g: [['Zapečena pasta sa piletinom', 'Pasta sa piletinom, zapečena u rerni.', 'm'], ['Riblji štapići', 'Pohovani riblji štapići.', 'rp']],
+    v: [['Kremasti spanać', 'Spanać u kremastom sosu.', 'v'], ['Palačinke od pire krompira', 'Male palačinke od pire krompira, zlatne sa obe strane.', 'v'], ['Pomfrit', 'Pržen krompir.', 'p']],
+    l: [['Krompir salata', 'Krompir salata, posna.', 'p'], ['Mix zelenih sa zrnevljem', 'Mešana zelena salata sa zrnevljem.', 'p']] } },
+];
+const TAG = { p: 'posno', v: 'vegetarijansko', m: 'meso', r: 'riba', rp: 'riba, posno' };
+const DISH = {}; // kljuc 'd1-g-0' -> { i, n, d, t }
+WEEK.forEach((w, i) => GROUPS.forEach(([g]) => w.m[g].forEach(([n, d, t], j) => { DISH[`d${i}-${g}-${j}`] = { i, g, n, d, t }; })));
+
+/* ---------- izbor ---------- */
+const label = k => k === 'event' ? 'Meni za događaj' : DISH[k] && `${WEEK[DISH[k].i].d} ${WEEK[DISH[k].i].dt} · ${DISH[k].n}`;
+let sel = new Set(), ppl = 10, note = '';
+try { const s = JSON.parse(localStorage.getItem('sw-izbor-' + WEEK[0].dt) || 'null'); if (s) { sel = new Set(s.sel.filter(label)); ppl = s.ppl || 10; note = s.note || ''; } } catch (e) {}
+const toggle = k => { sel.has(k) ? sel.delete(k) : sel.add(k); sync(); };
+const order = () => [...sel].sort((a, b) => (a === 'event') - (b === 'event') || Object.keys(DISH).indexOf(a) - Object.keys(DISH).indexOf(b));
+const message = () => 'Dobar dan, poručujemo za nedelju ' + WEEK_DATES + ':\n' + order().map(k => '- ' + label(k)).join('\n') + '\nBroj osoba: ' + ppl + (note.trim() ? '\nNapomena: ' + note.trim() : '');
+const wordN = n => n + (n % 10 === 1 && n % 100 !== 11 ? ' stavka' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? ' stavke' : ' stavki');
+function sync() {
+  $$('[data-k]').forEach(b => { const on = sel.has(b.dataset.k); b.setAttribute('aria-pressed', on); const t = $('.t', b); if (t) t.textContent = on ? (b.dataset.on || 'Dodato') : (b.dataset.off || 'Dodaj'); });
+  $('#bar').classList.toggle('on', sel.size > 0); $('#count').textContent = wordN(sel.size); $('#ppl').textContent = ppl;
+  $('#picked').replaceChildren(...order().map(k => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'); s.textContent = label(k); b.textContent = 'Ukloni'; b.onclick = () => { toggle(k); if (!sel.size) $('#sheet').close(); }; li.append(s, b); return li; }));
+  $('#wa').href = 'https://wa.me/38163662827?text=' + encodeURIComponent(message());
+  try { localStorage.setItem('sw-izbor-' + WEEK[0].dt, JSON.stringify({ sel: [...sel], ppl, note })); } catch (e) {}
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) toggle(b.dataset.k); });
+
+/* ---------- rukopis ---------- */
+function paint(cv, L, head, color) {
+  const { line, thin, thick } = L, r = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = color; c.lineCap = c.lineJoin = 'round';
+  const P = line.pts;
+  for (let i = 1; i < P.length && P[i - 1].l < head; i++) { const a = P[i - 1], b = P[i], t = Math.min(1, (head - a.l) / (b.l - a.l || 1)); c.lineWidth = thin + thick * b.w; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(mix(a.x, b.x, t), mix(a.y, b.y, t)); c.stroke(); }
+  for (const e of line.extras) {
+    const p = cl((head - e.at - 14) / 90); if (p <= 0) continue;
+    if (e.pts.length === 1) { c.beginPath(); c.arc(e.pts[0].x, e.pts[0].y, (thin + thick) * .62 * p, 0, 7); c.fill(); continue; }
+    c.lineWidth = thin + thick * .28; let tot = 0, acc = 0; const S = e.pts.slice(1).map((b, i) => { const l = Math.hypot(b.x - e.pts[i].x, b.y - e.pts[i].y); tot += l; return l; }); c.beginPath();
+    S.forEach((l, i) => { const a = e.pts[i], b = e.pts[i + 1], s = Math.min(1, (p * tot - acc) / l); if (s > 0) { c.moveTo(a.x, a.y); c.lineTo(mix(a.x, b.x, s), mix(a.y, b.y, s)); } acc += l; }); c.stroke();
+  }
+}
+/* linija ulazi sa ivice ekrana, ispise rec i izadje na drugu stranu */
+function wordLine(cv, word, left, max, cap) {
+  const w = cv.clientWidth, h = cv.clientHeight, u = Pen.width(word, 100) + 70, s = Math.min(cap, h * .285, (max / u) * 100);
+  const x = left + s * .12, y = h * .5 + s * .62, p = new Pen(), e = x + Pen.width(word, s);
+  p.via([[-30, y - s * 1.7], [x * .3, y - s * 1.5], [Math.max(6, x - s * .55), y - s * .5], [x - s * .2, y + s * .02]]);
+  p.word(word, x, y, s);
+  p.via(e > w - s * 1.6 ? [[w + 30, y - s * .55]] : [[mix(e, w, .34), y - s * .52], [mix(e, w, .7), y + s * .06], [w + 30, y - s * .5]]);
+  return { line: p.build(), thin: Math.max(1.3, s * .03), thick: s * .098 };
+}
+function play(cv, color, ms) {
+  cancelAnimationFrame(cv._r); const L = cv._L; if (calm) return paint(cv, L, 1e9, color);
+  const t0 = performance.now(), step = n => { const t = cl((n - t0) / ms), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; paint(cv, L, L.line.len * e + (t === 1 ? 400 : 0), color); if (t < 1) cv._r = requestAnimationFrame(step); };
+  step(t0);
+}
+const GREEN = '#2d4a22', CREAM = '#fdfcf8', gutter = () => Math.max(24, (innerWidth - 1120) / 2 + 24);
+const heads = $$('canvas[data-word]');
+function layHeads() { heads.forEach(cv => { cv._L = wordLine(cv, cv.dataset.word, gutter(), Math.min(innerWidth, 1120) - 48, +cv.dataset.cap || 76); paint(cv, cv._L, 1e9, GREEN); }); }
+const seen = new WeakSet(), io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !seen.has(e.target)) { seen.add(e.target); play(e.target, GREEN, 1900); } }), { threshold: .55 });
+heads.forEach(h => io.observe(h));
+
+/* ---------- sto: kamera i linija ---------- */
+const el = (cx, cy, rx, ry, a0) => Array.from({ length: 13 }, (_, i) => { const a = (a0 + i * 30) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+const STOPS = [
+  { k: 'rizoto', c: [514, 322], w: 500, o: el(514, 322, 236, 207, 190), in: [[120, -60], [60, 120], [190, 260]] },
+  { k: 'losos', c: [790, 718], w: 410, o: [[612, 600], [642, 543], [790, 539], [944, 547], [975, 600], [977, 720], [969, 850], [930, 892], [780, 894], [640, 888], [603, 842], [601, 720], [612, 598]], in: [[300, 520], [400, 620], [530, 640]] },
+  { k: 'nar', c: [1121, 768], w: 300, o: el(1121, 768, 119, 120, 200), in: [[640, 470], [860, 480], [990, 600]] },
+  { k: 'smoothie', c: [1366, 806], w: 330, o: [[1262, 830], [1300, 775], [1345, 712], [1388, 698], [1402, 676], [1440, 670], [1477, 694], [1472, 738], [1462, 770], [1456, 830], [1402, 922], [1360, 940], [1300, 918], [1252, 882], [1262, 828]], in: [[1100, 930], [1180, 960], [1230, 900]] },
+  { k: 'avokado', c: [1684, 918], w: 430, o: [[1489, 870], [1490, 790], [1502, 745], [1542, 725], [1700, 737], [1822, 747], [1864, 782], [1870, 920], [1876, 1060], [1850, 1102], [1700, 1110], [1560, 1087], [1505, 1057], [1488, 1005], [1489, 868]], in: [[1300, 990], [1400, 1030], [1470, 960]] },
+  { k: 'potaz', c: [1477, 525], w: 370, o: el(1477, 525, 158, 143, 60), in: [[1560, 700], [1600, 690]] },
+  { k: 'meso', c: [1441, 187], w: 450, o: [[1336, 332], [1290, 250], [1244, 165], [1238, 124], [1262, 97], [1450, 17], [1500, 13], [1536, 40], [1641, 200], [1647, 245], [1602, 286], [1420, 359], [1370, 361], [1334, 330]], in: [[1290, 560], [1250, 440]] },
+];
+const N = STOPS.length, pen = new Pen();
+STOPS.forEach((s, i) => { pen.via(s.in); pen.mark('a' + i); pen.via(s.o); pen.mark('b' + i); });
+pen.via([[1500, 330], [1760, 260], [1960, 120]]);
+const tl = pen.build(), M = tl.marks;
+/* Sto se crta u canvas velicine ekrana: slika i linija u jednom potezu, bez ponovnog iscrtavanja ogromnog sloja.
+   (Ranije je SVG linija bila u istom sloju kao slika od 4096 px, pa je svaki pomeraj linije presnimavao celu sliku.) */
+const scv = $('#stageCv'), sc = scv.getContext('2d', { alpha: false });
+let pic = null, picHalf = null, seg = [0, 0];
+const im = new Image(); im.decoding = 'async'; im.src = 'img/sto.jpg';
+const ready = () => { pic = im; frame(); if (window.createImageBitmap) createImageBitmap(im, { resizeWidth: 2048, resizeHeight: 1341, resizeQuality: 'high' }).then(b => { picHalf = b; frame(); }).catch(() => {}); };
+im.decode ? im.decode().then(ready, () => { im.complete ? ready() : (im.onload = ready); }) : (im.onload = ready);
+const slice = (a, b) => { seg = [a, b]; };
+function draw(x, y, k) {
+  const w = scv.clientWidth, h = scv.clientHeight, r = Math.min(2, devicePixelRatio || 1);
+  if (scv.width !== Math.round(w * r) || scv.height !== Math.round(h * r)) { scv.width = Math.round(w * r); scv.height = Math.round(h * r); }
+  sc.setTransform(1, 0, 0, 1, 0, 0); sc.fillStyle = '#82887f'; sc.fillRect(0, 0, scv.width, scv.height);
+  sc.setTransform(r * k, 0, 0, r * k, r * x, r * y); sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high';
+  const src = picHalf && r * k * 4096 / 1900 < .62 ? picHalf : pic; if (src) sc.drawImage(src, 0, 0, 1900, 1244);
+  const gr = sc.createLinearGradient(0, 1154, 0, 2344); gr.addColorStop(0, 'rgba(74,77,73,0)'); gr.addColorStop(.076, '#4a4d49'); gr.addColorStop(1, '#2b2c29');
+  sc.fillStyle = gr; sc.fillRect(-10, 1154, 1920, 1190);
+  const P = tl.pts, [a, b] = seg; let on = false; sc.beginPath();
+  for (let i = 0; i < P.length; i += 2) { const p = P[i]; if (p.l < a) continue; if (p.l > b) break; on ? sc.lineTo(p.x, p.y) : sc.moveTo(p.x, p.y); on = true; }
+  sc.strokeStyle = '#fdfcf8'; sc.lineWidth = 2.6 / k; sc.lineCap = sc.lineJoin = 'round'; sc.stroke();
+}
+const sec = $('#sto'), pin = $('.pin'), cap = $('#capInk'); let cur = -1;
+const VH = () => pin.clientHeight, STEP = .85;
+const focus = () => { const W = innerWidth, H = VH(), wide = W >= 900; return { W, H, wide, fx: W * (wide ? .68 : .5), fy: H * (wide ? .52 : .31), cover: Math.max(W / 1900, H / 1244) * 1.01 }; };
+function frame() {
+  const F = focus(), { W, H, wide, fx, fy, cover } = F, top = sec.getBoundingClientRect().top;
+  const p = cl(-top / (H * STEP), -.6, N), q = cl(p - .12, 0, N - 1), i = Math.min(N - 2, Math.floor(q)), f = sm((q - i - .3) / .6);
+  const zoom = s => Math.max(cover, wide ? Math.min(W * .4, H * .72) / s.w : Math.min(W * .82, H * .4) / s.w);
+  const a = STOPS[i], b = STOPS[i + 1], k = Math.max(cover, mix(zoom(a), zoom(b), f) * (1 - Math.sin(Math.PI * f) * .1));
+  const cx = mix(a.c[0], b.c[0], f), cy = mix(a.c[1], b.c[1], f), x = cl(fx - cx * k, W - 1900 * k, 0), y = cl(fy - cy * k, wide ? H - 1244 * k : H * .56 - 1244 * k, 0);
+  // linija stigne do posude pre kamere i zatvori je dok ste na njoj
+  const g = cl(p + .55, 0, N - .001), j = Math.floor(g), t = g - j, from = j ? M['b' + (j - 1)] : 0;
+  let head = t < .3 ? mix(from, M['a' + j], t / .3) : mix(M['a' + j], M['b' + j], sm((t - .3) / .62));
+  if (p < -.2) head = Math.max(head, M.b0); // prvo jelo je ocrtano i pre skrola
+  if (p > N - .45) head = mix(M['b' + (N - 1)], tl.len, sm((p - N + .45) / .4));
+  slice(j > 1 ? mix(M['b' + (j - 2)], M['a' + (j - 1)], cl(t / .5)) : 0, Math.max(head, p < .4 ? M.b0 : 0));
+  if (top < H && top > -sec.offsetHeight) draw(x, y, k); // van ekrana ne crtamo
+  const n = cl(Math.round(q - .1), 0, N - 1); if (n !== cur) setCap(n);
+  const on = top < 40 && top > -sec.offsetHeight + 60; $('#top').classList.toggle('on-photo', on); $('#top').classList.toggle('solid', !on && scrollY > 60);
+}
+function setCap(n) {
+  cur = n; const s = STOPS[n], d = D[s.k], wide = innerWidth >= 900;
+  $('#capName').textContent = d.n; $('#capDesc').textContent = d.d; $('#capTag').textContent = d.t;
+  $$('#dots button').forEach((x, i) => x.setAttribute('aria-current', i === n));
+  cap._L = wordLine(cap, d.w, wide ? Math.max(24, innerWidth * .05) : 24, cap.clientWidth - (wide ? 110 : 60), wide ? 92 : 58); play(cap, CREAM, 1150);
+}
+$('#dots').append(...STOPS.map((s, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', D[s.k].n); b.append(document.createElement('i')); b.onclick = () => scrollTo({ top: sec.offsetTop + (i + .2) * VH() * STEP, behavior: calm ? 'auto' : 'smooth' }); return b; }));
+let tick = 0; addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; frame(); }); }, { passive: true });
+let lw = 0;
+function relay() { sec.style.height = VH() * (N * STEP + 1) + 'px'; if (innerWidth !== lw) { lw = innerWidth; layHeads(); if (cur >= 0) { const c = cur; cur = -1; setCap(c); } } frame(); }
+addEventListener('resize', relay);
+
+/* ---------- nedelja ---------- */
+/* dani (Pon–Pet + cela nedelja) i filter (posno, vege, riba, meso) rade zajedno */
+const FL = [['Sve', () => 1], ['Posno', t => t === 'p' || t === 'rp'], ['Vegetarijansko', t => t === 'p' || t === 'v'], ['Riba', t => t[0] === 'r'], ['Meso', t => t === 'm']];
+const NOUN = ['', 'posnih jela', 'vegetarijanskih jela', 'jela sa ribom', 'jela sa mesom'];
+const ALL = WEEK.length;
+const today = (() => { const t = new Date(), k = t.getDate() + '.' + (t.getMonth() + 1) + '.'; const i = WEEK.findIndex(w => w.dt === k); return i < 0 ? 0 : i; })();
+let day = today, fi = 0;
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+function row(k) {
+  const x = DISH[k], a = mk('article', 'dish noimg'), t = mk('div'), p = mk('p', null, x.d + ' '), b = mk('button', 'add');
+  p.append(mk('em', 't-' + x.t, TAG[x.t])); t.append(mk('h3', null, x.n), p);
+  b.dataset.k = k; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Dodaj: ' + x.n); b.append(mk('span', 'plus'));
+  a.append(t, b); return a;
+}
+function render() {
+  $$('#days button').forEach((b, j) => { b.setAttribute('aria-selected', j === day); b.tabIndex = j === day ? 0 : -1; });
+  $$('#chips button').forEach((b, j) => b.setAttribute('aria-pressed', j === fi));
+  const f = FL[fi][1], out = [];
+  (day === ALL ? WEEK.map((_, i) => i) : [day]).forEach(i => {
+    const blocks = GROUPS.map(([g, gl]) => {
+      const ks = WEEK[i].m[g].map((x, j) => [x, `d${i}-${g}-${j}`]).filter(([x]) => f(x[2])).map(([, k]) => k);
+      if (!ks.length) return null; const s = mk('div', 'grp'); s.append(mk('h4', null, gl), ...ks.map(row)); return s;
+    }).filter(Boolean);
+    if (!blocks.length) { if (day !== ALL) out.push(mk('p', 'empty', `Za ${WEEK[i].full.toLowerCase()} nema ${NOUN[fi]}. Pogledajte celu nedelju.`)); return; }
+    const box = mk('section', 'dayblock'); if (day === ALL) box.append(mk('h3', 'dayh', `${WEEK[i].full}, ${WEEK[i].dt}`)); box.append(...blocks); out.push(box);
+  });
+  if (!out.length) out.push(mk('p', 'empty', 'Ove nedelje nema takvih jela.'));
+  $('#menu').replaceChildren(...out); sync();
+}
+$('#days').append(...[...WEEK, { d: 'Sve', dt: 'nedelja' }].map((w, i) => { const b = mk('button'); b.id = 'dan' + i; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'menu'); b.append(w.d, mk('span', null, w.dt)); b.onclick = () => { day = i; render(); }; return b; }));
+$('#days').addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { day = (day + d + ALL + 1) % (ALL + 1); render(); $('#dan' + day).focus(); } });
+$('#chips').append(...FL.map((f, i) => { const b = mk('button', null, f[0]); b.onclick = () => { fi = i; render(); }; return b; }));
+$('.hero .date').textContent = WEEK_DATES;
+
+/* ---------- upit ---------- */
+Object.assign($('#evAdd').dataset, { k: 'event', off: 'Tražim meni za događaj', on: 'Dodato u upit' });
+$('#openSheet').onclick = () => { $('#sheet').showModal(); const cv = $('#sheetInk'); cv._L = wordLine(cv, 'vaš izbor', 24, cv.clientWidth - 90, 54); play(cv, GREEN, 1300); };
+$('#closeSheet').onclick = () => $('#sheet').close();
+$('#sheet').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+const st = d => { ppl = cl(ppl + d, 1, 999); sync(); };
+$('#minus').onclick = () => st(ppl > 20 ? -5 : -1); $('#plusB').onclick = () => st(ppl >= 20 ? 5 : 1);
+$('#note').value = note; $('#note').addEventListener('input', e => { note = e.target.value; sync(); });
+$('#copy').onclick = async () => { const b = $('#copy'); try { await navigator.clipboard.writeText(message()); b.textContent = 'Poruka je kopirana'; } catch (e) { b.textContent = 'Kopiranje nije dozvoljeno u ovom prikazu'; } setTimeout(() => { b.textContent = 'Kopiraj poruku'; }, 2200); };
+
+/* video za dogadjaje: ucitava se i pusta tek kad je na ekranu, staje kad izadje */
+const vio = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { if (!calm) v.play().catch(() => {}); } else v.pause(); }), { threshold: .35 });
+$$('.ev video').forEach(v => vio.observe(v));
+
+render(); relay(); sync();
+})();
+</script>
+</body>
+</html>
